@@ -29,6 +29,12 @@ public partial class FindWindow : Window
     /// <summary>「移動」で選ばれたファイル / フォルダのフルパス。閉じただけなら null。</summary>
     public string? SelectedPath { get; private set; }
 
+    /// <summary>結果のファイルを関連付けで開く処理（ダブルクリック）。メイン画面が渡す。</summary>
+    public Action<string>? OpenFile { get; set; }
+
+    /// <summary>結果のファイルをビューアで開く処理（V）。メイン画面が渡す。</summary>
+    public Action<string>? ViewFile { get; set; }
+
     /// <summary>検索語の履歴（セッション内）。</summary>
     private static readonly List<string> History = new();
 
@@ -88,7 +94,7 @@ public partial class FindWindow : Window
 
         _results.Clear();
         CountText.Text = "";
-        StartButton.IsEnabled = false; StopButton.IsEnabled = true; CopyButton.IsEnabled = GoButton.IsEnabled = false;
+        StartButton.IsEnabled = false; StopButton.IsEnabled = true; CopyButton.IsEnabled = GoButton.IsEnabled = ViewButton.IsEnabled = false;
         _cts = new CancellationTokenSource();
         var token = _cts.Token;
         var progress = new Progress<string>(dir => ScanText.Text = dir);
@@ -168,9 +174,42 @@ public partial class FindWindow : Window
 
     // ---- 結果 ----
     private void Results_SelectionChanged(object sender, SelectionChangedEventArgs e)
-        { GoButton.IsEnabled = Results.SelectedItem is not null; CopyButton.IsEnabled = _results.Count > 0; }
+    {
+        GoButton.IsEnabled = Results.SelectedItem is not null;
+        ViewButton.IsEnabled = Results.SelectedItem is FoundItem { IsDirectory: false };
+        CopyButton.IsEnabled = _results.Count > 0;
+    }
 
-    private void Results_DoubleClick(object sender, MouseButtonEventArgs e) => Go_Click(sender, e);
+    /// <summary>ダブルクリック: ファイルは関連付けられたプログラムで開く（検索画面は開いたまま）。フォルダはそこへ移動。</summary>
+    private void Results_DoubleClick(object sender, MouseButtonEventArgs e)
+    {
+        if (e.ChangedButton != MouseButton.Left) return;
+        if (e.OriginalSource is not DependencyObject src) return;
+        if (ItemsControl.ContainerFromElement(Results, src) is not ListViewItem { DataContext: FoundItem f }) return;   // 見出し・余白・スクロールバー
+        e.Handled = true;
+        if (f.IsDirectory) { Go_Click(sender, e); return; }
+        if (!StillThere(f)) return;
+        try { OpenFile?.Invoke(f.FullPath); }
+        catch (Exception ex) { App.Log(ex); MessageBox.Show(this, "開けませんでした:\n" + ex.Message, "ファイルの検索", MessageBoxButton.OK, MessageBoxImage.Warning); }
+    }
+
+    /// <summary>V / ビューア(V): 選んでいるファイルをビューアで開く（検索画面は開いたまま）。</summary>
+    private void View_Click(object sender, RoutedEventArgs e)
+    {
+        if (Results.SelectedItem is not FoundItem { IsDirectory: false } f) return;
+        if (!StillThere(f)) return;
+        try { ViewFile?.Invoke(f.FullPath); }
+        catch (Exception ex) { App.Log(ex); MessageBox.Show(this, "ビューアで開けませんでした:\n" + ex.Message, "ファイルの検索", MessageBoxButton.OK, MessageBoxImage.Warning); }
+    }
+
+    /// <summary>検索のあとで消された / 移動されたファイルなら、知らせて一覧から外す。</summary>
+    private bool StillThere(FoundItem f)
+    {
+        if (File.Exists(f.FullPath)) return true;
+        MessageBox.Show(this, "ファイルが見つかりません（検索のあとで削除または移動されています）:\n" + f.FullPath, "ファイルの検索", MessageBoxButton.OK, MessageBoxImage.Warning);
+        RemoveMissing(new List<FoundItem> { f });
+        return false;
+    }
 
     private void Go_Click(object sender, RoutedEventArgs e)
     {

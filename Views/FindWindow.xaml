@@ -87,7 +87,8 @@
 
         <!-- 結果 -->
         <DockPanel Grid.Row="5">
-            <TextBlock DockPanel.Dock="Top" Text="見つかったファイル(F):　　Enter/M: そのファイルへ移動　Ctrl+C: 一覧をコピー　右クリック: メニュー" Margin="0,0,0,4"/>
+            <TextBlock DockPanel.Dock="Top" Text="見つかったファイル(F):" Margin="0,0,0,2"/>
+            <TextBlock DockPanel.Dock="Top" Text="ダブルクリック: 開く　V: ビューア　Enter/M: そのファイルへ移動　Ctrl+C: 一覧をコピー　右クリック: メニュー" TextTrimming="CharacterEllipsis" Margin="0,0,0,4"/>
             <ListView x:Name="Results" Background="#40000000" BorderBrush="{DynamicResource FrameBrush}"
                       Foreground="{DynamicResource OtherFgBrush}"
                       MouseDoubleClick="Results_DoubleClick" PreviewMouseRightButtonDown="Results_RightButtonDown" PreviewMouseRightButtonUp="Results_RightButtonUp" SelectionChanged="Results_SelectionChanged"
@@ -124,6 +125,7 @@
             <Button x:Name="StartButton" Content="検索開始(_I)" Click="Start_Click" IsDefault="True"/>
             <Button x:Name="StopButton"  Content="終了(_X)" Click="Stop_Click" IsEnabled="False"/>
             <Button x:Name="GoButton"    Content="移動(_M)" Click="Go_Click" IsEnabled="False"/>
+            <Button x:Name="ViewButton"  Content="ビューア(_V)" Click="View_Click" IsEnabled="False" ToolTip="選んでいるファイルをビューアで開く（検索画面は開いたまま）。V でも"/>
             <Button x:Name="CopyButton"  Content="コピー(_P)" Click="Copy_Click" IsEnabled="False" ToolTip="見つかったファイルのフルパス一覧をクリップボードへ（1 行 1 件）。行を複数選択していればその分だけ。Ctrl+C でも"/>
             <Button Content="閉じる(_C)" Click="Close_Click" IsCancel="True" Margin="0"/>
         </StackPanel>

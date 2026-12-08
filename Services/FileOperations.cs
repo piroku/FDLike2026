@@ -72,15 +72,21 @@ public static class FileOperations
         else FileSystem.RenameFile(e.FullPath, newName);
     }
 
-    public static void SetAttributes(IEnumerable<FileEntry> items, FileAttributes set, FileAttributes clear)
+    /// <summary>属性を設定 / 解除する。戻り値は、書き込んだのに属性が変わらなかった件数
+    /// （保存先がその属性に対応していないと、エラーにならずに無視されることがある）。</summary>
+    public static int SetAttributes(IEnumerable<FileEntry> items, FileAttributes set, FileAttributes clear)
     {
+        int ignored = 0;
         foreach (var e in items)
         {
             var a = File.GetAttributes(e.FullPath);
-            a = (a | set) & ~clear;
-            File.SetAttributes(e.FullPath, a);
+            var want = (a | set) & ~clear;
+            if (want != a) File.SetAttributes(e.FullPath, want);
             e.Refresh();
+            var now = File.GetAttributes(e.FullPath);
+            if ((now & set) != set || (now & clear) != 0) ignored++;
         }
+        return ignored;
     }
 
     /// <summary>R: 実行（関連付けで開く）</summary>

@@ -1,7 +1,7 @@
 <Window x:Class="FDLike2026.Views.AttributeDialog"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="属性変更" Width="460" SizeToContent="Height" ResizeMode="NoResize"
+        Title="属性変更" Width="520" SizeToContent="Height" ResizeMode="NoResize"
         TextOptions.TextFormattingMode="{DynamicResource TextFormattingMode}"
         TextOptions.TextRenderingMode="{DynamicResource TextRenderingMode}"
         RenderOptions.ClearTypeHint="Enabled"
@@ -14,16 +14,45 @@
             <Setter Property="Margin" Value="0,4"/>
             <Setter Property="IsThreeState" Value="True"/>
         </Style>
+        <Style TargetType="Button">
+            <Setter Property="Background" Value="#40000000"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource FrameBrush}"/>
+            <Setter Property="Padding" Value="14,3"/>
+            <Setter Property="Margin" Value="8,0,0,0"/>
+            <Setter Property="MinWidth" Value="110"/>
+        </Style>
     </Window.Resources>
     <Border Style="{StaticResource Frame}" Margin="8">
         <StackPanel Margin="8">
             <TextBlock x:Name="PromptText" Style="{StaticResource Label}" Margin="0,0,0,8"/>
-            <CheckBox x:Name="ChkR" Content="R: 読み取り専用 (ReadOnly)"/>
-            <CheckBox x:Name="ChkH" Content="H: 隠しファイル (Hidden)"/>
-            <CheckBox x:Name="ChkS" Content="S: システム (System)"/>
-            <CheckBox x:Name="ChkA" Content="A: アーカイブ (Archive)"/>
+            <!-- 左: チェック、右: いまの指定（設定 / 解除 / 変更しない）を文字で出す。チェックの絵だけでは 3 つの状態が見分けにくいため -->
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+                <CheckBox x:Name="ChkR" Grid.Row="0" Content="R: 読み取り専用 (ReadOnly)"/>
+                <CheckBox x:Name="ChkH" Grid.Row="1" Content="H: 隠しファイル (Hidden)"/>
+                <CheckBox x:Name="ChkS" Grid.Row="2" Content="S: システム (System)"/>
+                <CheckBox x:Name="ChkA" Grid.Row="3" Content="A: アーカイブ (Archive)"/>
+                <TextBlock x:Name="StateR" Grid.Row="0" Grid.Column="1" Style="{StaticResource Mono}"/>
+                <TextBlock x:Name="StateH" Grid.Row="1" Grid.Column="1" Style="{StaticResource Mono}"/>
+                <TextBlock x:Name="StateS" Grid.Row="2" Grid.Column="1" Style="{StaticResource Mono}"/>
+                <TextBlock x:Name="StateA" Grid.Row="3" Grid.Column="1" Style="{StaticResource Mono}"/>
+            </Grid>
             <TextBlock Style="{StaticResource Mono}" Foreground="{DynamicResource DimBrush}" Margin="0,8,0,0" TextWrapping="Wrap"
-                       Text="R/H/S/A キーで切替　□=解除 ■=設定 ▣=変更しない　Enter: 決定　Esc: 取消"/>
+                       Text="R/H/S/A キー・クリック・Space で切替（設定 → 解除 → 変更しない）　Enter: 決定　Esc: 取消"/>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,10,0,0">
+                <Button x:Name="OkButton" Content="OK (Enter)" Click="Ok_Click"/>
+                <Button x:Name="CancelButton" Content="キャンセル (Esc)" IsCancel="True"/>
+            </StackPanel>
         </StackPanel>
     </Border>
 </Window>

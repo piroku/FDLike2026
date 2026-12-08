@@ -817,17 +817,40 @@ public partial class MainWindow : Window
     {
         var cur = _vm.Active.Current;
         if (cur is null || cur.IsDirectory) return;
-        if (ArchiveService.IsArchive(cur.FullPath))
+        ViewFile(cur.FullPath);
+    }
+
+    /// <summary>ファイルをビューアで開く（一覧の V、ファイルの検索の結果の V）。</summary>
+    private void ViewFile(string path)
+    {
+        if (ArchiveService.IsArchive(path))
         {
-            Try(() => new ViewerWindow(this, $"{cur.FullPath}  [書庫の内容]", ArchiveService.ListText(cur.FullPath), true).ShowIndependent(), "書庫の表示");
+            Try(() => new ViewerWindow(this, $"{path}  [書庫の内容]", ArchiveService.ListText(path), true).ShowIndependent(), "書庫の表示");
             return;
         }
         // 独立したウィンドウで開く（閉じなくても次のファイルを開ける）。同じファイルを表示中ならそれを手前に出す
         Try(() =>
         {
-            if (!ViewerWindow.ActivateIfOpen(cur.FullPath))
-                new ViewerWindow(this, cur.FullPath, _vm.Settings.EditorPath).ShowIndependent();
+            if (!ViewerWindow.ActivateIfOpen(path))
+                new ViewerWindow(this, path, _vm.Settings.EditorPath).ShowIndependent();
         }, "ビューア");
+    }
+
+    /// <summary>ファイルの検索の結果をダブルクリック: 一覧の Enter と同じく、F4 の「拡張子の対応」→ 無ければシステムの関連付けで開く。</summary>
+    private void OpenFoundFile(string path)
+    {
+        var dir = Path.GetDirectoryName(path) ?? _vm.Active.Path;
+        if (AssocWindow.FindCommand(_vm.Settings, Path.GetFileName(path)) is { } macro)
+        {
+            // マクロの $C などは、カーソル位置ではなく見つかったファイルを指すようにする
+            var ctx = new MacroExpander.Context(dir, new FileEntry(new FileInfo(path)), new List<FileEntry>(),
+                prompt => InputDialog.Show(this, prompt), _vm.Inactive.Path, null);
+            var expanded = MacroExpander.Expand(macro, ctx);
+            if (expanded is null) return;   // $R でキャンセル
+            Try(() => MacroExpander.Run(expanded, dir, keepWindow: false), "拡張子の対応");
+            return;
+        }
+        Try(() => FileOperations.ShellExecute(path, dir), "実行");
     }
 
     private void CmdDrive()
@@ -931,8 +954,17 @@ public partial class MainWindow : Window
         if (items.Count == 0) return;
         var dlg = new AttributeDialog(this, $"{Describe(items)} の属性", items.Count == 1 ? items[0].Attributes : null);
         if (dlg.ShowDialog() != true) return;
-        Try(() => FileOperations.SetAttributes(items, dlg.SetFlags, dlg.ClearFlags), "属性変更");
+        FileAttributes set = dlg.SetFlags, clear = dlg.ClearFlags;
+        if (set == 0 && clear == 0) { _vm.Message = "属性変更: 変更する属性が選ばれていません（すべて「変更しない」）"; return; }
+        int ignored = 0;
+        Try(() => ignored = FileOperations.SetAttributes(items, set, clear), "属性変更");
         _vm.Active.NotifyCounts();
+        if (ignored > 0)
+        {
+            _vm.Message = $"属性変更: {ignored} 件は属性が変わりませんでした";
+            MessageBox.Show(this, $"{ignored} 件は属性が変わりませんでした。\n保存先（ネットワーク上のサーバーなど）が、この属性の変更に対応していない可能性があります。",
+                "FDLike2026 - 属性変更", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
     }
 
     private void CmdMkdir()
@@ -1342,7 +1374,7 @@ public partial class MainWindow : Window
     /// <summary>F: ファイルの検索。見つかったものを選ぶとその場所へ移動してカーソルを合わせる。</summary>
     private void CmdFind()
     {
-        var w = new FindWindow(this, _vm.Settings, _vm.Active.Path);
+        var w = new FindWindow(this, _vm.Settings, _vm.Active.Path) { OpenFile = OpenFoundFile, ViewFile = ViewFile };
         w.ShowDialog();
         if (w.SelectedPath is not { } p) return;
         if (Directory.Exists(p)) _vm.Active.Load(p);
