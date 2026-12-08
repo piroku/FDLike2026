@@ -46,8 +46,11 @@ Windows 11（Windows 10 でも動作します）用。
   MIT License（同梱の LICENSE を参照）。
   利用しているライブラリのライセンスは THIRD-PARTY-NOTICES.md にまとめてあります。
 
-■ 不具合・要望
+■ 作者への連絡先
 
-  WinFM2008 の作者とは無関係の独立したソフトです。
-  不具合や要望は GitHub の Issues へお願いします。
+  作者: piroku
+  メール: pirokumk2@gmail.com
+
+  不具合の報告や要望は、上のメールのほか GitHub の Issues でも受け付けています。
     https://github.com/piroku/FDLike2026/issues
+  WinFM2008 の作者とは無関係の独立したソフトです。お問い合わせは上の連絡先へお願いします。
